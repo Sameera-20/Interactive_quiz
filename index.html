@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Interactive Quiz App</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+   body {
+  font-family: 'Inter', sans-serif;
+  background-size: 200% 200%;
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+
+  .quiz-container {
+    background-color: #ffffff;
+    border-radius: 1.5rem;
+    box-shadow: 0 12px 24px rgba(0, 0, 0, 0.15);
+    width: 100%;
+    max-width: 30rem;
+    overflow: hidden;
+    transform: scale(0.95);
+    opacity: 0;
+    animation: fadeIn 0.8s ease forwards;
+  }
+
+  @keyframes fadeIn {
+    to {
+      transform: scale(1);
+      opacity: 1;
+    }
+  }
+
+  h2#question {
+    color: #1f2937;
+    animation: fadeSlide 0.6s ease;
+  }
+
+  @keyframes fadeSlide {
+    from { opacity: 0; transform: translateY(-15px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .answer-label {
+    display: block;
+    padding: 1rem;
+    background-color: #f9fafb;
+    border-radius: 0.75rem;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    border: 2px solid transparent;
+  }
+
+  .answer-label:hover {
+    color: #1d4ed8;
+    background-color: #f3f4ff;
+    border-color: #6366f1;
+    box-shadow: 0 6px 16px rgba(99, 102, 241, 0.3);
+    transform: translateY(-3px);
+  }
+
+  .answer-input:checked + .answer-label {
+    font-weight: 600;
+    color: #4338ca;
+    background-color: #e0e7ff;
+    border-color: #4f46e5;
+    box-shadow: 0 6px 18px rgba(79, 70, 229, 0.4);
+  }
+
+  .submit-button {
+    background: linear-gradient(90deg, #6366f1, #8b5cf6, #ec4899);
+    background-size: 200% 200%;
+    color: white;
+    font-weight: bold;
+    font-size: 1.125rem;
+    padding: 1rem;
+    border-radius: 0 0 1.5rem 1.5rem;
+    transition: all 0.4s ease;
+    cursor: pointer;
+    animation: gradientMove 4s ease infinite;
+  }
+
+  @keyframes gradientMove {
+    0% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+    100% { background-position: 0% 50%; }
+  }
+
+  .submit-button:hover {
+    transform: scale(1.05);
+    box-shadow: 0 8px 18px rgba(79, 70, 229, 0.5);
+  }
+  
+</style>
+
+</head>
+<body class="bg-gray-100 flex items-center justify-center min-h-screen p-4">
+    
+  <div id="quiz-container" class="quiz-container">
+    <div class="p-6 sm:p-8">
+      <h2 id="question" class="text-xl sm:text-2xl font-semibold text-center mb-6 question-text">Question text</h2>
+      <ul class="space-y-4">
+        <li><input type="radio" id="a" name="answer" class="answer-input hidden">
+            <label for="a" id="a_text" class="answer-label block w-full p-4 bg-gray-50 rounded-lg cursor-pointer text-gray-700 font-medium">Answer A</label></li>
+        <li><input type="radio" id="b" name="answer" class="answer-input hidden">
+            <label for="b" id="b_text" class="answer-label block w-full p-4 bg-gray-50 rounded-lg cursor-pointer text-gray-700 font-medium">Answer B</label></li>
+        <li><input type="radio" id="c" name="answer" class="answer-input hidden">
+            <label for="c" id="c_text" class="answer-label block w-full p-4 bg-gray-50 rounded-lg cursor-pointer text-gray-700 font-medium">Answer C</label></li>
+        <li><input type="radio" id="d" name="answer" class="answer-input hidden">
+            <label for="d" id="d_text" class="answer-label block w-full p-4 bg-gray-50 rounded-lg cursor-pointer text-gray-700 font-medium">Answer D</label></li>
+      </ul>
+    </div>
+    <button id="submit" class="submit-button block w-full text-white font-bold py-4 sm:py-5 text-lg rounded-b-xl">Submit</button>
+  </div>
+
+  <script>
+const quizContainer = document.getElementById('quiz-container');
+const questionEl = document.getElementById('question');
+const answerEls = document.querySelectorAll('.answer-input');
+const a_text = document.getElementById('a_text');
+const b_text = document.getElementById('b_text');
+const c_text = document.getElementById('c_text');
+const d_text = document.getElementById('d_text');
+const submitBtn = document.getElementById('submit');
+
+let quizData = [];
+let currentQuiz = 0;
+let score = 0;
+
+
+async function fetchQuestions() {
+    try {
+        const res = await fetch("https://opentdb.com/api.php?amount=5&type=multiple&encode=url3986");
+        const data = await res.json();
+        
+        quizData = data.results.map(q => {
+            const answers = [...q.incorrect_answers];
+            const correctIndex = Math.floor(Math.random() * 4);
+            answers.splice(correctIndex, 0, q.correct_answer);
+
+            return {
+                question: decodeURIComponent(q.question),
+                a: decodeURIComponent(answers[0]),
+                b: decodeURIComponent(answers[1]),
+                c: decodeURIComponent(answers[2]),
+                d: decodeURIComponent(answers[3]),
+                correct: ["a", "b", "c", "d"][correctIndex]
+            };
+        });
+
+        currentQuiz = 0;
+        score = 0;
+        loadQuiz();
+    } catch (err) {
+        console.error("Error fetching quiz data:", err);
+        questionEl.textContent = "⚠️ Failed to load quiz. Try again later.";
+    }
+}
+
+function loadQuiz() {
+    deselectAnswers();
+    const currentQuizData = quizData[currentQuiz];
+    questionEl.textContent = currentQuizData.question;
+    a_text.textContent = currentQuizData.a;
+    b_text.textContent = currentQuizData.b;
+    c_text.textContent = currentQuizData.c;
+    d_text.textContent = currentQuizData.d;
+}
+
+function deselectAnswers() {
+    answerEls.forEach(answerEl => answerEl.checked = false);
+}
+
+function getSelected() {
+    let answer = undefined;
+    answerEls.forEach(answerEl => {
+        if (answerEl.checked) {
+            answer = answerEl.id;
+        }
+    });
+    return answer;
+}
+
+submitBtn.addEventListener('click', () => {
+    const answer = getSelected();
+    if (answer) {
+        if (answer === quizData[currentQuiz].correct) {
+            score++;
+        }
+
+        currentQuiz++;
+        if (currentQuiz < quizData.length) {
+            loadQuiz();
+        } else {
+            
+            quizContainer.innerHTML = `
+                <div class="p-8 text-center">
+                    <h2 class="text-3xl font-bold mb-4">Quiz Finished!</h2>
+                    <p class="text-lg">You answered 
+                        <span class="text-blue-600 font-bold">${score}</span> out of 
+                        <span class="font-bold">${quizData.length}</span> correctly.</p>
+                    <button id="play-again" class="submit-button mt-6 w-full py-3 rounded-lg text-white font-bold">Play Again</button>
+                </div>
+            `;
+            document.getElementById("play-again").addEventListener("click", () => {
+                
+                location.reload(); 
+            });
+        }
+    }
+});
+document.addEventListener('DOMContentLoaded', fetchQuestions);
+</script>
+</body>
+</html>
